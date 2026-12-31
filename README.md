@@ -10,7 +10,8 @@ This is an independent testing project. It is not affiliated with or endorsed by
 |---|---|---|
 | `test/specs/more-menu.e2e.js` | 5 | Episodes, Downloads, Playback history, Favorites and Statistics, opened from More, each in its empty or zero state (AP-NAV-002A to 002E) |
 | `test/specs/navigation.e2e.js` | 1 | The Home, Queue, Inbox and Subscriptions tabs and their empty states (AP-NAV-001) |
-| `test/specs/test.e2e.js` | 1 | Connection check: AntennaPod is the current app and the screen hierarchy can be read |
+
+The suite has six tests in two spec files. The runs recorded so far had seven tests in three spec files: they also included a connection check (`test.e2e.js`), which has since been removed.
 
 The scenarios, selectors and known limits are in [test-plans/navigation.md](test-plans/navigation.md).
 

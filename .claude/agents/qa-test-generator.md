@@ -44,7 +44,7 @@ Only when your task says the user approved the Stage 1 proposal. Stay within the
 
 ## Files
 
-You may write only `test/specs/*.e2e.js` and `test/pageobjects/*.page.js`. Do not change the existing connection test (`test/specs/test.e2e.js`) unless the approved proposal names it. Never modify `wdio.conf.js`, `package.json`, lock files, dependencies, `AGENTS.md`, `test-plans/` or anything in `.claude/` or `.agents/` without separate approval. Never commit or stage.
+You may write only `test/specs/*.e2e.js` and `test/pageobjects/*.page.js`. Never modify `wdio.conf.js`, `package.json`, lock files, dependencies, `AGENTS.md`, `test-plans/` or anything in `.claude/` or `.agents/` without separate approval. Never commit or stage.
 
 After writing, check syntax with `node --check <file>`.
 

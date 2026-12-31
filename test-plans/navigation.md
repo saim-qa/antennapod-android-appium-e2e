@@ -1,6 +1,6 @@
 # Test plan: AntennaPod navigation
 
-Status: AP-NAV-001 is automated and has passed (as reported by the maintainer). AP-NAV-002A to 002E are implemented and passed on the physical device (see AP-NAV-002, "Automated execution"). AP-NAV-002F and AP-NAV-003 are not automated. The maintainer reported that all seven tests (six scenario tests and the connection check) later passed together in the development project (3 spec files, 7 passing). All seven tests also passed in a run from the clean public copy on 2026-12-31; see [the recorded results](../docs/test-results.md).
+Status: AP-NAV-001 is automated and has passed (as reported by the maintainer). AP-NAV-002A to 002E are implemented and passed on the physical device (see AP-NAV-002, "Automated execution"). AP-NAV-002F and AP-NAV-003 are not automated. The maintainer reported that all seven tests (six scenario tests and the connection check) later passed together in the development project (3 spec files, 7 passing). All seven tests also passed in a run from the clean public copy on 2026-12-31; see [the recorded results](../docs/test-results.md). The connection check has since been removed: the current suite has six scenario tests in two spec files. Run counts of seven, here and in the recorded results, include it.
 
 ## Exploration summary
 
@@ -51,7 +51,6 @@ These statuses describe exploration. Automated test runs are recorded separately
 |---|---|---|
 | `test/specs/navigation.e2e.js` with `test/pageobjects/navigation.page.js` | One test for Home, Queue, Inbox and Subscriptions. Checks each tab's `selected` attribute; the Home welcome title and message; the Queue, Inbox and Subscriptions empty-state titles; the Queue info bar; the "Add podcast" button | Implements AP-NAV-001. No AP-NAV-002 or 003 coverage |
 | `test/specs/more-menu.e2e.js` with `test/pageobjects/navigation.page.js` | Five tests, each from Home through More to Episodes, Downloads, Playback history, Favorites or Statistics. Checks the title, More selection and empty or zero state; Filter and Download log controls are checked as displayed | Implements AP-NAV-002A to 002E |
-| `test/specs/test.e2e.js` | Current package and non-empty page source | None |
 
 No spec was run during either exploration run.
 
