@@ -4,7 +4,62 @@ set -euo pipefail
 mkdir -p artifacts
 appium_pid=""
 logcat_pid=""
+events_pid=""
+events_stream=never-started
+events_dump_exit=not-run
+adb_timed_out=0
+tests_passed=0
+started=$SECONDS
 fail() { echo "::error::$*"; exit 1; }
+
+# Observe-only diagnostics: they report, and must never change the exit status
+note() { echo "$*" | tee -a artifacts/observations.txt; }
+diagnose() {
+  timeout --kill-after=2 10 node scripts/diagnostics.js "$@" 2>&1 | tee -a artifacts/observations.txt
+  local code=${PIPESTATUS[0]}
+  [ "$code" = 0 ] || note "::warning::diagnostics: the parser failed (exit $code); nothing was concluded"
+  return 0
+}
+observe_focus() {
+  local file="artifacts/focus-$1.txt" code
+  # One timeout is enough delay before the tests
+  if [ "$1" = before-tests ] && [ "$adb_timed_out" = 1 ]; then
+    note "::warning::focus $1: not observed, skipped after an earlier adb timeout"
+    return 0
+  fi
+  timeout --kill-after=2 5 adb shell dumpsys window displays > "$file" 2>&1 < /dev/null
+  code=$?
+  case $code in 124 | 137) adb_timed_out=1 ;; esac
+  diagnose focus "$1" "$((SECONDS - started))" "$code" "$file"
+}
+check_events_stream() {
+  if ! kill -0 "$events_pid" 2>/dev/null; then
+    note "::warning::events: the stream is not running before the tests"
+  elif [ ! -s artifacts/events.txt ]; then
+    note "::warning::events: the stream has written nothing before the tests"
+  else
+    note "events: the stream is running before the tests"
+  fi
+  return 0
+}
+dump_events() {
+  timeout --kill-after=2 5 adb logcat -b events -v threadtime -d \
+    > artifacts/events-final.txt 2> artifacts/events-final.err < /dev/null
+  events_dump_exit=$?
+}
+stop_events_stream() {
+  if ! kill -0 "$events_pid" 2>/dev/null; then
+    wait "$events_pid" 2>/dev/null
+    events_stream="exited:$?"
+    return 0
+  fi
+  events_stream=running
+  kill "$events_pid" 2>/dev/null
+  for _ in $(seq 10); do kill -0 "$events_pid" 2>/dev/null || break; sleep 0.2; done
+  kill -9 "$events_pid" 2>/dev/null
+  wait "$events_pid" 2>/dev/null
+  return 0
+}
 
 cleanup() {
   status=$?
@@ -17,9 +72,23 @@ cleanup() {
     kill -9 "$appium_pid" 2>/dev/null
     wait "$appium_pid" 2>/dev/null
   fi
+  local logcat_state=never-started
+  if [ -n "$logcat_pid" ]; then
+    logcat_state=exited
+    kill -0 "$logcat_pid" 2>/dev/null && logcat_state=running
+  fi
   if [ -n "$logcat_pid" ]; then
     kill "$logcat_pid" 2>/dev/null
     wait "$logcat_pid" 2>/dev/null
+  fi
+  if [ -n "$events_pid" ]; then
+    if [ "$tests_passed" = 1 ]; then observe_focus after-tests; else observe_focus at-exit; fi
+    dump_events
+    stop_events_stream
+    diagnose report "$events_stream" "$events_dump_exit" "$logcat_state" \
+      artifacts/events.txt artifacts/events-final.txt artifacts/logcat.txt
+  else
+    note "::warning::events: capture never started; nothing can be concluded about ANRs, crashes or keys"
   fi
   exit "$status"
 }
@@ -36,6 +105,11 @@ timeout 30 adb devices
 node -e 'const u = require("./wdio.conf.js").config.capabilities[0]["appium:udid"];
 console.log("selectDevice() returned " + u);
 process.exit(u === "emulator-5554" ? 0 : 1)'
+
+# Prints what is already buffered, then follows
+adb logcat -b events -v threadtime > artifacts/events.txt 2> artifacts/events.err < /dev/null &
+events_pid=$!
+observe_focus script-start || true
 
 # Record what this run used
 image="$ANDROID_HOME/system-images/android-35/default/x86_64"
@@ -76,10 +150,14 @@ for _ in $(seq 60); do
 done
 [ "$ready" = 1 ] || fail "Appium not ready after 60 attempts"
 
+check_events_stream || true
+observe_focus before-tests || true
+
 set +e
 timeout --kill-after=30s 10m ./node_modules/.bin/wdio run ./wdio.conf.js 2>&1 |
   tee artifacts/wdio-console.log
 codes=("${PIPESTATUS[@]}")
 set -e
+if [ "${codes[0]}" -eq 0 ]; then tests_passed=1; fi
 [ "${codes[0]}" -eq 0 ] || exit "${codes[0]}"   # 124 means the run timed out
 exit "${codes[1]}"
