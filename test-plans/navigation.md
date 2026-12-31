@@ -275,7 +275,7 @@ Feature group for AP-NAV-002A to 002E, with the optional 002F.
 
 **Limits of the approved assertions**
 
-- They suit an app with no data. They do not show that a fresh install looks the same: the device was never reset, and first-launch dialogs are unverified.
+- They suit an app with no data. They were written against a device that was never reset. One GitHub Actions run on a new API 35 emulator later passed, with no first-launch dialog ([test results](../docs/test-results.md)). This does not show the same for other devices or Android versions.
 - An empty state could also appear if loading data failed; with no data the two cannot be told apart (Assumed).
 - The control checks would catch a missing button, not a button that does nothing.
 

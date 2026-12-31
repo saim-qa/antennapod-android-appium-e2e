@@ -111,11 +111,12 @@ WebdriverIO output can contain the full contents of the screen, and the Appium s
 | Target | Status |
 |---|---|
 | Redmi Note 12 (physical device), Android 15 (API 35), run from Windows | 7 tests passed in 3 spec files, in a run from the clean public copy on 2026-12-31 ([test results](docs/test-results.md)). This is one run on one device, and the tests do not verify the installed AntennaPod version. The maintainer also reported an earlier pass of all 7 tests from the development copy, with `ANDROID_SERIAL` set. No raw run output is stored. This entry describes a run made before the `ws` override; the later seven-test run with the override is recorded separately in [test results](docs/test-results.md). |
-| Android emulator | Not verified |
-| macOS or Linux host | Not verified |
-| Fresh AntennaPod installation | Not verified; first-run screens or permission prompts could appear |
+| Android 15 (API 35) x86_64 `pixel_6` emulator on a GitHub Actions `ubuntu-24.04` runner | 7 tests passed in 3 spec files, in one CI run of commit `a0fcc20` on 2026-12-31 ([test results](docs/test-results.md#2026-12-31-first-github-actions-ci-run)). One run does not show that the suite passes consistently. |
+| Linux host | Verified only as the GitHub Actions `ubuntu-24.04` runner, in the CI run above |
+| macOS host | Not verified |
+| Fresh AntennaPod installation | Passed once, on a new API 35 emulator in the CI run above; no first-run screen or permission prompt appeared. Not verified on other devices or Android versions. |
 
-A manually triggered GitHub Actions workflow, [e2e.yml](.github/workflows/e2e.yml), runs the suite on an Android emulator. It has not yet been run. To start it, open the repository's **Actions** tab, select **e2e** and click **Run workflow**.
+A manually triggered GitHub Actions workflow, [e2e.yml](.github/workflows/e2e.yml), runs the suite on an Android emulator. It has been [run once, successfully](https://github.com/saim-qa/antennapod-android-appium-e2e/actions/runs/53028348900). To start it, open the repository's **Actions** tab, select **e2e** and click **Run workflow**.
 
 ## Project layout
 
