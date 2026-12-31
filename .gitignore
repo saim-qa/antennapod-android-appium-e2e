@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# WebdriverIO local data
+.wdio/
+
+# Editor settings
+.vscode/
+
+# Test output and logs
+test-results/
+*.log
+/artifacts/
+
+# Downloaded app packages
+*.apk
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Personal Claude Code settings and permissions
+.claude/settings.local.json
+CLAUDE.local.md
