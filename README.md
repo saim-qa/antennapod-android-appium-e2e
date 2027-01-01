@@ -117,7 +117,18 @@ WebdriverIO output can contain the full contents of the screen, and the Appium s
 | macOS host | Not verified |
 | Fresh AntennaPod installation | Passed once, on a new API 35 emulator in the CI run above; no first-run screen or permission prompt appeared. Not verified on other devices or Android versions. |
 
-A manually triggered GitHub Actions workflow, [e2e.yml](.github/workflows/e2e.yml), runs the suite on an Android emulator. It has been [run once, successfully](https://github.com/saim-qa/antennapod-android-appium-e2e/actions/runs/53028348900). To start it, open the repository's **Actions** tab, select **e2e** and click **Run workflow**.
+A manually triggered GitHub Actions workflow, [e2e.yml](.github/workflows/e2e.yml), runs the suite on an Android emulator. To start it, open the repository's **Actions** tab, select **e2e** and click **Run workflow**.
+
+The workflow uses a [fork of android-emulator-runner v2.38.0](https://github.com/saim-qa/android-emulator-runner/tree/v2.38.0-no-keyevent) with one change: it does not send `input keyevent 82` after the emulator boots. That key event was associated with the launcher ANRs (app not responding) seen at CI startup.
+
+A controlled experiment on 2027-01-01 compared the two actions in 20 pairs of runs, in random order within each pair:
+
+| Action | Runs | Passed | Failed |
+|---|---|---|---|
+| Upstream v2.38.0 | 20 | 15 | 5 |
+| Fork | 20 | 20 | 0 |
+
+All five failures were launcher ANRs at startup. The runs took place in one testing window, on one runner image and emulator version. The result does not prove that the fork will never fail.
 
 ## Project layout
 
