@@ -130,6 +130,38 @@ This is a separate run from the two physical-device runs above. It ran on an And
 ### Limits of this evidence
 
 - This was one successful run. It does not show that the tests pass consistently.
-- No failing run has been observed in CI, so failure reporting has not been demonstrated there.
+- When this run was recorded, no failing CI run had been observed. Later runs did fail; see [CI history](#2027-01-01-ci-history).
 - The result does not extend to physical devices, other Android versions or other system images. The Linux evidence applies to the GitHub Actions `ubuntu-24.04` runner only.
 - The tests cover only the navigation and empty-state scope in the [test plan](../test-plans/navigation.md), plus one connection check.
+
+## 2027-01-01: CI history
+
+### Run after adopting the forked emulator action
+
+**Result: all six tests passed.**
+
+- Run: [53128912184](https://github.com/saim-qa/antennapod-android-appium-e2e/actions/runs/53128912184), started manually
+- Commit: `c72f377168c5cbde1485dd5eda6fc07efb351816` (`main`)
+- Emulator: API 35 x86_64, `pixel_6` profile, Android Emulator 37.3.10.0, runner image `ubuntu-24.04` 20261129.29.1
+- Tests: 6 passed, 0 failed, 0 skipped, in 2 spec files
+- The launcher-readiness gate passed. The captured logs showed no ANR, crash or dropped key event.
+
+### All CI runs to this date
+
+There were 55 manually started runs: 45 passed and 10 failed. None was re-run. They cover several versions of the suite and workflow, including a deliberate comparison, so 45 of 55 is not a pass rate for the current setup.
+
+| Commit | Change under test | Runs | Passed | Failed |
+|---|---|---|---|---|
+| `a0fcc20` | First published version, seven tests | 1 | 1 | 0 |
+| `1808535` | Connection check removed, six tests | 1 | 0 | 1 |
+| `ed98e18` | Startup diagnostics added | 1 | 0 | 1 |
+| `d0caac3` | Launcher-readiness gate added, upstream emulator action | 31 | 23 | 8 |
+| `a2ed5cd` | Forked emulator action | 20 | 20 | 0 |
+| `c72f377` | Documentation of the fork | 1 | 1 | 0 |
+
+- Nine failures were launcher ANRs at startup: [the run of `1808535`](https://github.com/saim-qa/antennapod-android-appium-e2e/actions/runs/53033709203) and the eight failures of `d0caac3`.
+- One failure, [the run of `ed98e18`](https://github.com/saim-qa/antennapod-android-appium-e2e/actions/runs/53043765548), stopped because the APK install failed and `adb` reported the device offline. The cause is not known.
+
+The [startup investigation](ci-startup-investigation.md) explains the launcher failures and links to per-run data for the baseline and experiment runs.
+
+These figures come from the GitHub Actions run history and the runs' logs. The logs are not stored in the repository and expire on GitHub.

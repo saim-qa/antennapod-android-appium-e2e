@@ -1,6 +1,8 @@
 # AntennaPod Android end-to-end tests
 
-Native Android end-to-end tests for [AntennaPod](https://antennapod.org/), written in JavaScript with WebdriverIO 10, Appium 3, UiAutomator2 and Mocha, using the Page Object pattern.
+End-to-end tests for the Android podcast app [AntennaPod](https://antennapod.org/), written in JavaScript. They drive the installed app through its user interface and check that its main screens open and show what they should when the app has no data.
+
+The scope is navigation and empty states. The suite does not test subscribing, searching, downloading, playback, changing settings or any screen that contains data.
 
 This is an independent testing project. It is not affiliated with or endorsed by AntennaPod.
 
@@ -8,47 +10,65 @@ This is an independent testing project. It is not affiliated with or endorsed by
 
 | Spec | Tests | What it checks |
 |---|---|---|
-| `test/specs/more-menu.e2e.js` | 5 | Episodes, Downloads, Playback history, Favorites and Statistics, opened from More, each in its empty or zero state (AP-NAV-002A to 002E) |
 | `test/specs/navigation.e2e.js` | 1 | The Home, Queue, Inbox and Subscriptions tabs and their empty states (AP-NAV-001) |
+| `test/specs/more-menu.e2e.js` | 5 | Episodes, Downloads, Playback history, Favorites and Statistics, opened from More, each in its empty or zero state (AP-NAV-002A to 002E) |
 
-The suite has six tests in two spec files. The runs recorded so far had seven tests in three spec files: they also included a connection check (`test.e2e.js`), which has since been removed.
+There are six tests in two spec files. The [test plan](test-plans/navigation.md) describes each scenario, its selectors and its known limits, including scenarios that are written up but not automated.
 
-The scenarios, selectors and known limits are in [test-plans/navigation.md](test-plans/navigation.md).
+Older records show seven tests. Until commit `1808535` the suite also had a connection check, which has since been removed.
 
-The suite checks navigation and empty states only. It does not test subscribing, downloading, playback or any screen that contains data.
+## Technology
+
+| Technology | Role here |
+|---|---|
+| WebdriverIO 10 | Runs the tests and sends commands to Appium |
+| Mocha | Structures the specs (`describe`, `it`) and limits how long each test may take |
+| Appium 3 | The server that receives those commands |
+| UiAutomator2 driver | Carries them out on Android |
+| GitHub Actions | Runs the suite on an Android emulator |
+
+The specs use one page object, which holds the selectors and taps. `package-lock.json` locks the versions: WebdriverIO 10.2.0, Appium 3.9.1 and UiAutomator2 driver 8.7.3.
+
+## Documentation
+
+| Document | What is in it |
+|---|---|
+| [Local setup](docs/setup.md) | Tools, device preparation, installing the app, running and troubleshooting |
+| [Testing guide](docs/testing.md) | How the tests are built, how to read failures and how to add a test |
+| [CI guide](docs/ci.md) | The workflow, its startup check, logs and maintenance |
+| [CI startup investigation](docs/ci-startup-investigation.md) | The emulator startup failure, the experiment and its limits |
+| [Test results](docs/test-results.md) | Recorded runs and CI history, including failures |
+| [Test plan](test-plans/navigation.md) | Scenarios and selector notes |
 
 ## Before you run
 
-**Use a device or emulator where AntennaPod has no data.** The tests expect:
+**Use a device or emulator on which AntennaPod has no data.** Do not clear an installation you use in order to run these tests.
 
-- AntennaPod **3.13.0**, already installed. The tests do not install it or check its version. App stores may offer a different version, so verify that version 3.13.0 is installed before running the tests.
-- No subscriptions, episodes, downloads, history, favorites or listening time
-- App language **English**
-- A device locale that writes decimals with a point (`0.0`)
-- The default bottom bar: Home, Queue, Inbox, Subscriptions, More
-- If Appium Settings is already installed, location access is allowed for it (see [If a session fails to start](#if-a-session-fails-to-start)).
+The tests expect AntennaPod 3.13.0 to be installed already, with the app in English, a locale that writes decimals with a point and the default bottom bar. They do not install the app or check its version.
 
-Do not clear the data of an AntennaPod installation you use. Use a separate device or emulator.
+An Appium session also changes things on the device:
 
-### What the tests do to the device
+- It force-stops and relaunches AntennaPod, which can interrupt playback or a download. This also applies to `wdio session open`.
+- It installs Appium's helper apps if they are missing or outdated, including Appium Settings, and grants permissions to Appium Settings when it does.
+- On Android 10 or later, if Appium Settings is not already running, the driver also tries to give it notification-listener and media-projection access. The driver has no step that revokes either.
+- On Android 9 or later, it sets Android's global `hidden_api_policy` settings for the session and deletes them afterwards. A custom value you had set is not restored, and an interrupted session can leave them changed.
 
-- Each Appium session **force-stops and relaunches AntennaPod** (`appium:forceAppLaunch`). This can interrupt playback and downloads. It applies to test runs and to `wdio session open`.
-- `appium:noReset` is on, which tells Appium not to clear app data. This behaviour was checked in the driver source; the tests expect empty data, so they cannot demonstrate it. **Do not set `noReset` to `false`:** with this configuration, the driver would then run `pm clear` on AntennaPod.
-- Appium installs its own helper apps on the device, including Appium Settings (`io.appium.settings`). The driver grants the helper's permissions when it installs or upgrades it.
-- On Android 10 or later, if Appium Settings is not already running, the driver gives it **notification-listener** access and **media-projection** access (used for screen recording). The driver does not revoke these when the session ends.
-- On Android 9 or later, the driver sets Android's global `hidden_api_policy` settings (`hidden_api_policy`, `hidden_api_policy_p_apps` and `hidden_api_policy_pre_p_apps`) to `1` for a session, and deletes them when the session ends. **A custom value you had set before is not restored.** If a session is interrupted, the settings may remain at `1`.
+Keep `appium:noReset` set to `true` in `wdio.conf.js`. With this configuration, setting it to `false` or removing it makes the driver clear AntennaPod's data.
+
+If Appium Settings is already on the device with location access turned off, it may fail to start. See [Appium Settings does not start](docs/setup.md#appium-settings-does-not-start).
 
 ## Requirements
 
 - Node.js `>=22.23.4 <23`, `>=24.22.1 <25` or `>=26.12.1`
-- Android SDK Platform-Tools and Build-Tools, with `ANDROID_HOME` set
-- `adb` (part of Platform-Tools) available on `PATH`
 - JDK 9 or later, with `JAVA_HOME` set
-- An Android device with USB debugging enabled, or an emulator
+- Android SDK Platform-Tools and Build-Tools, with `ANDROID_HOME` set and `adb` on `PATH`
+- An Android phone with USB debugging enabled, or an emulator
 
-Appium 3 and the UiAutomator2 driver are installed as project dependencies.
+Appium and the UiAutomator2 driver come with the project's dependencies. The [setup guide](docs/setup.md#prerequisites) lists the versions that have been used.
 
 ## Setup
+
+In Windows PowerShell:
 
 ```powershell
 git clone https://github.com/saim-qa/antennapod-android-appium-e2e.git
@@ -56,111 +76,89 @@ cd antennapod-android-appium-e2e
 npm.cmd ci
 ```
 
-The commands here are for Windows PowerShell. `npm.cmd` and `npx.cmd` avoid the `.ps1` wrappers, which a restrictive execution policy can block.
+Then set the [environment variables](docs/setup.md#environment-variables), [prepare a device](docs/setup.md#prepare-a-device) and [install AntennaPod](docs/setup.md#install-antennapod-3130). The setup guide has not been followed from start to finish on a clean computer.
 
 ## Run
 
-Start Appium from the project folder, in its own terminal, and leave it running:
+Start Appium from the project folder and leave it running:
 
 ```powershell
 .\node_modules\.bin\appium.cmd --address 127.0.0.1
 ```
 
-`--address 127.0.0.1` restricts Appium's network listener to this computer's IPv4 loopback interface. Other programs on this computer can still connect. Without the option, Appium listens on all IPv4 interfaces by default.
-
-Unlock the device, then run the suite from a second terminal:
+With the device unlocked, run the suite from a second terminal:
 
 ```powershell
 npm.cmd test
 ```
 
-Run one spec:
+If `adb devices` lists more than one device, set `ANDROID_SERIAL` first. See [running the tests](docs/testing.md#running-the-tests) for single specs and output.
 
-```powershell
-npx.cmd wdio run ./wdio.conf.js --spec test/specs/navigation.e2e.js
-```
+## Continuous integration
 
-### Choosing a device
+The [e2e workflow](.github/workflows/e2e.yml) downloads and verifies AntennaPod 3.13.0, starts an Android 15 (API 35) emulator, waits for its launcher to be ready, installs the app, runs the six tests and uploads logs. It runs only when someone starts it, not on push or pull request.
 
-With exactly one device connected, nothing needs to be set. With more than one, give its serial from `adb devices`:
+The latest run recorded here, [of commit `c72f377`](https://github.com/saim-qa/antennapod-android-appium-e2e/actions/runs/53128912184) on 2027-01-01, passed all six tests. A single passing run does not show that the suite is reliable over time. The [CI guide](docs/ci.md) explains the workflow.
 
-```powershell
-$env:ANDROID_SERIAL = '<serial>'
-npm.cmd test
-```
+## Emulator startup investigation
 
-`wdio.conf.js` runs `adb devices` when it is loaded. It stops with an error if there is no device, if several are connected and `ANDROID_SERIAL` is not set, or if the chosen device is not ready. WebdriverIO's log output can include the device serial.
+Nine CI runs failed because the Android launcher stopped responding while the emulator was starting, an "Application Not Responding" (ANR) error. The logs showed the same sequence each time. After boot, the GitHub Action that starts the emulator sent a Menu key press. Android found no window with focus to receive a key, dropped a key event about five seconds later and then reported the launcher as not responding. The drop message does not say which program sent the event.
 
-### If a session fails to start
-
-One cause of `Appium Settings app is not running` is that location access has been turned off for Appium Settings. On the tested Android 15 device, the helper then crashed with a `SecurityException` as it started. Because the helper was already installed, the driver did not grant the permission again.
-
-To check, run:
-
-```powershell
-adb shell dumpsys package io.appium.settings | Select-String 'LOCATION: granted'
-```
-
-If `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` are both `granted=false`, allow location for **Appium Settings** in the device's app permission settings (menu names vary between devices), then run the tests again. If location is already allowed, the cause is something else: check the Appium server log, and `adb logcat -d` for a crash in `io.appium.settings`.
-
-### Before sharing logs
-
-WebdriverIO output can contain the full contents of the screen, and the Appium server log can contain parts of it. On a device with data, that can include podcast and episode names. Logs can also include the device serial, session IDs and local file paths. Inspect and redact them before sharing. `adb logcat` output can hold information from other apps too.
-
-## Tested environment
-
-| Target | Status |
-|---|---|
-| Redmi Note 12 (physical device), Android 15 (API 35), run from Windows | 7 tests passed in 3 spec files, in a run from the clean public copy on 2026-12-31 ([test results](docs/test-results.md)). This is one run on one device, and the tests do not verify the installed AntennaPod version. The maintainer also reported an earlier pass of all 7 tests from the development copy, with `ANDROID_SERIAL` set. No raw run output is stored. This entry describes a run made before the `ws` override; the later seven-test run with the override is recorded separately in [test results](docs/test-results.md). |
-| Android 15 (API 35) x86_64 `pixel_6` emulator on a GitHub Actions `ubuntu-24.04` runner | 7 tests passed in 3 spec files, in one CI run of commit `a0fcc20` on 2026-12-31 ([test results](docs/test-results.md#2026-12-31-first-github-actions-ci-run)). One run does not show that the suite passes consistently. |
-| Linux host | Verified only as the GitHub Actions `ubuntu-24.04` runner, in the CI run above |
-| macOS host | Not verified |
-| Fresh AntennaPod installation | Passed once, on a new API 35 emulator in the CI run above; no first-run screen or permission prompt appeared. Not verified on other devices or Android versions. |
-
-A manually triggered GitHub Actions workflow, [e2e.yml](.github/workflows/e2e.yml), runs the suite on an Android emulator. To start it, open the repository's **Actions** tab, select **e2e** and click **Run workflow**.
-
-The workflow uses a [fork of android-emulator-runner v2.38.0](https://github.com/saim-qa/android-emulator-runner/tree/v2.38.0-no-keyevent) with one change: it does not send `input keyevent 82` after the emulator boots. That key event was associated with the launcher ANRs (app not responding) seen at CI startup.
-
-A controlled experiment on 2027-01-01 compared the two actions in 20 pairs of runs, in random order within each pair:
+To test whether the key press was the cause, the action was [forked](https://github.com/saim-qa/android-emulator-runner/tree/v2.38.0-no-keyevent) with only that command removed. The two versions were compared over 40 runs, in 20 pairs:
 
 | Action | Runs | Passed | Failed |
 |---|---|---|---|
-| Upstream v2.38.0 | 20 | 15 | 5 |
-| Fork | 20 | 20 | 0 |
+| Upstream v2.38.0 (control) | 20 | 15 | 5 |
+| Fork without the key press | 20 | 20 | 0 |
 
-All five failures were launcher ANRs at startup. The runs took place in one testing window, on one runner image and emulator version. The result does not prove that the fork will never fail.
+All 120 tests in the fork's runs passed. In the five upstream failures the startup check stopped the job before any test began. The workflow now uses the fork.
+
+The result supports the explanation but does not settle it. The samples are small, the runs fell within about two hours on one runner image and emulator version, and the paired two-sided test gives p = 0.063. Future startups can still fail. The [investigation](docs/ci-startup-investigation.md) has the timings, statistics, per-run data and [limitations](docs/ci-startup-investigation.md#limitations).
+
+## Limitations
+
+- Six tests cover a small part of the app, and only its empty state. A passing run says little about AntennaPod's overall quality.
+- The current six-test suite has recorded passes in CI only. Runs on a physical phone (a Redmi Note 12 with Android 15, from Windows) used the earlier seven-test suite, and their raw output is not stored.
+- Only Android 15 (API 35) has been tried. macOS has not been tried, and Linux only as the CI runner.
+- The tests do not check the starting state or the app version before they run. The CI script checks the version.
+- A failed test saves no screenshot of its own, and no retries are configured.
+- The dependency audit is not clean (see [known dependency findings](#known-dependency-findings)).
+
+### Before sharing logs
+
+WebdriverIO output can contain the full contents of the screen, and the Appium server log can contain parts of it. On a device with data, that can include podcast and episode names. Logs can also include the device serial, session IDs and local file paths. Inspect and redact them before sharing. `adb logcat` output can hold information from other apps too. This repository is public, so the log artifacts from its CI runs can be downloaded by others while GitHub retains them.
+
+## Known dependency findings
+
+The latest recorded `npm audit`, on 2026-12-31, reported 35 vulnerabilities: 16 high, 19 moderate and 0 critical. npm counts these by affected package, including packages flagged only because of something they depend on, so 35 is not the number of separate advisories.
+
+`package.json` overrides `ws` to `8.23.4`, replacing the `8.22.0` that Appium 3.9.1 asks for. The UiAutomator2 driver also ships a bundled copy of `ws@8.22.0`, which the override does not change, so the `ws` advisory still applies to that copy. The audit total was 35 both before and after the override.
+
+The other findings have not been fixed, a move to Appium 4 has not been attempted, and whether the vulnerable code can be reached in this project has not been assessed. Review the override when upgrading Appium or the driver, because it stays in force until removed.
+
+Run Appium with `--address 127.0.0.1`, as shown above. This keeps it off the network, although other programs on the same computer can still connect. It does not fix any vulnerability.
 
 ## Project layout
 
 ```text
 wdio.conf.js          WebdriverIO configuration and device selection
 test/specs/           Mocha specs
-test/pageobjects/     Page objects
+test/pageobjects/     Page object
 test-plans/           Test plan
-docs/                 Recorded test results
-scripts/              Script the CI workflow runs on the emulator
+docs/                 Guides, the investigation, recorded results and CI run data
+scripts/              CI script, diagnostics, and offline tests for the diagnostics and launcher gate
 .github/              GitHub Actions workflow
 .claude/agents/       Instructions for two Claude Code subagents
 AGENTS.md             Project conventions and safeguards for coding agents
 ```
 
-## Known dependency findings
-
-The latest recorded `npm audit`, on 2026-12-31, reported 35 vulnerable packages (16 high, 19 moderate, 0 critical). The audit identified nine affected indirect dependency packages; the remaining flagged packages inherit vulnerabilities through their dependency chains.
-
-`package.json` has a targeted npm override that pins `ws` to `8.23.4`. It applies to the copies of `ws` that npm resolves for this project, but not to copies bundled inside another package. Appium 3.9.1 asks for `ws@8.22.0`, so the override replaces the version Appium requests with one that Appium does not itself declare. The UiAutomator2 driver still contains its own bundled copy, `ws@8.22.0`, which the override does not change. The override therefore did not eliminate the `ws` advisory, which still applies to that bundled copy.
-
-Reassess the override when upgrading Appium, its driver or anything else that changes the dependency tree: it stays in force until removed, and could hold `ws` at an outdated version.
-
-The audit total was the same before and after the override: 35 vulnerable packages. This is a targeted dependency change, not overall vulnerability remediation: the audit is not clean, and the other findings have not been fixed. Whether the vulnerable code is reachable in this project, and the practical exposure, have not been assessed. A migration to Appium 4 has not been performed.
-
-Run Appium with `--address 127.0.0.1`, as shown above. This limits network access to the local computer, but does not fix or remove any dependency vulnerability. Other programs on the same computer can still connect. Do not expose the Appium server to a network.
-
 ## AI assistance
 
-This project was built with AI assistance (Claude Code). It was used to explore the app, draft the test plan, write tests and configuration, and review changes. A human directed the work and reviewed changes, but not every stage had a formal approval gate.
+This project was built with AI assistance. ChatGPT helped with planning and technical discussion, reviewed proposals, challenged design decisions and drafted instructions for Claude Code. Claude Code explored the app, wrote code and tests, prepared documentation, ran approved commands and analysed results.
 
-[qa-planner.md](.claude/agents/qa-planner.md) and [qa-test-generator.md](.claude/agents/qa-test-generator.md) describe how an assistant should plan tests and then implement only approved scenarios. Their approval rules are written instructions, not technical enforcement. They are not an autonomous test pipeline.
+The maintainer directed the project, made the final technical decisions, reviewed proposed changes, and authorised implementation and repository operations. Not every stage had a formal approval gate.
+
+[qa-planner.md](.claude/agents/qa-planner.md) and [qa-test-generator.md](.claude/agents/qa-test-generator.md) tell an assistant how to plan tests and then implement only approved scenarios. Their approval rules are written instructions, not technical enforcement.
 
 ## License
 
